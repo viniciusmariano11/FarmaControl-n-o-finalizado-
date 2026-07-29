@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FarmaControl — Usuários</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Mono:wght@300;400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="usuarios.css" />
+  <style>
+    /* ══ USUÁRIOS — estilos específicos ══ */
+
+    /* Grade de cartões de usuário */
+    .user-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--gap);
+      flex-shrink: 0;
+    }
+    .user-card {
+      background: var(--white);
+      border: 1px solid var(--ink-06);
+      border-radius: var(--rad-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      transition: box-shadow 0.2s, border-color 0.2s;
+      cursor: pointer;
+      position: relative;
+    }
+    .user-card:hover { box-shadow: 0 4px 20px rgba(13,21,16,0.08); border-color: var(--ink-12); }
+    .user-card-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(74,124,89,0.15);
+      border: 2px solid var(--sage-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--sage);
+      flex-shrink: 0;
+    }
+    .user-card-avatar.blue  { background: var(--blue-pale);  border-color: var(--blue-border);  color: var(--blue); }
+    .user-card-avatar.amber { background: var(--amber-pale); border-color: var(--amber-border); color: var(--amber); }
+    .user-card-avatar.red   { background: var(--red-pale);   border-color: var(--red-border);   color: var(--red); }
+    .user-card-name { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+    .user-card-role {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 10px;
+      background: var(--sage-pale);
+      color: var(--sage);
+      border: 1px solid var(--sage-border);
+    }
+    .user-card-role.admin { background: var(--blue-pale); color: var(--blue); border-color: var(--blue-border); }
+    .user-card-role.viewer { background: var(--cream-2); color: var(--ink-60); border-color: var(--ink-12); }
+    .user-card-meta { font-size: 11px; color: var(--ink-35); }
+    .user-card-status {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage-light);
+      border: 1.5px solid white;
+    }
+    .user-card-status.offline { background: var(--ink-35); }
+    .user-card-status.pendente { background: var(--amber); }
+    .user-card-actions {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      margin-top: 2px;
+    }
+    .user-action-btn {
+      flex: 1;
+      height: 28px;
+      border-radius: var(--rad-sm);
+      border: 1px solid var(--ink-12);
+      background: var(--white);
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-60);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .user-action-btn:hover { border-color: var(--sage); color: var(--sage); background: var(--sage-pale); }
+    .user-action-btn.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-pale); }
+
+    /* Modal de novo usuário */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 200;
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: var(--rad-md);
+      width: 100%;
+      max-width: 480px;
+      margin: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--ink-06);
+    }
+    .modal-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .modal-close {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--ink-12);
+      background: var(--white);
+      border-radius: var(--rad-xs);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-60);
+      font-size: 14px;
+      line-height: 1;
+    }
+    .modal-close:hover { border-color: var(--red); color: var(--red); }
+    .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 13px; }
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--ink-06);
+      background: var(--cream);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-60);
+    }
+    .form-input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1.5px solid var(--ink-12);
+      border-radius: var(--rad-sm);
+      background: var(--white);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+    .form-input:focus { border-color: var(--sage); box-shadow: 0 0 0 3px var(--sage-pale); }
+    .form-input::placeholder { color: var(--ink-35); }
+    .form-select {
+      height: 36px;
+      padding: 0 12px;
+      border: 1.5px solid var(--ink-12);
+      border-radius: var(--rad-sm);
+      background: var(--white);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      width: 100%;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%230d151060' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+    .form-select:focus { border-color: var(--sage); box-shadow: 0 0 0 3px var(--sage-pale); }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-hint { font-size: 11px; color: var(--ink-35); margin-top: 2px; }
+
+    .btn-save {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 16px;
+      border-radius: var(--rad-sm);
+      border: none;
+      background: var(--sage);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: white;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-save:hover { background: var(--sage-2); }
+    .btn-cancel {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--rad-sm);
+      border: 1.5px solid var(--ink-12);
+      background: var(--white);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-60);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-cancel:hover { border-color: var(--ink-35); color: var(--ink); }
+
+    /* Permissões */
+    .perm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .perm-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--rad-sm);
+      border: 1px solid var(--ink-06);
+      background: var(--cream);
+      font-size: 12px;
+      color: var(--ink-60);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .perm-item.active { border-color: var(--sage-border); background: var(--sage-pale); color: var(--sage); }
+    .perm-item input { display: none; }
+    .perm-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink-12);
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .perm-item.active .perm-dot { background: var(--sage); border-color: var(--sage); }
+
+    .log-list { display: flex; flex-direction: column; gap: 0; }
+    .log-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--ink-06);
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--sage-pale);
+      border: 1px solid var(--sage-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--sage);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .log-avatar.blue  { background: var(--blue-pale);  border-color: var(--blue-border);  color: var(--blue); }
+    .log-avatar.amber { background: var(--amber-pale); border-color: var(--amber-border); color: var(--amber); }
+    .log-body { flex: 1; min-width: 0; }
+    .log-action { font-size: 12px; color: var(--ink); font-weight: 500; }
+    .log-action strong { color: var(--sage); }
+    .log-meta { font-size: 11px; color: var(--ink-35); margin-top: 2px; }
+    .log-time { font-size: 10.5px; color: var(--ink-35); white-space: nowrap; flex-shrink: 0; margin-top: 3px; }
+
+    @media (max-width: 1200px) {
+      .user-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 860px) {
+      .user-grid { grid-template-columns: repeat(2, 1fr); }
+      .perm-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .user-grid { grid-template-columns: 1fr; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ══ SIDEBAR OVERLAY (mobile) ══ -->
+  <div class="sb-overlay" id="sb-overlay"></div>
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <div class="sb-logo">
+          <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><rect x="8" y="1" width="2" height="16" rx="1" fill="currentColor"/><rect x="1" y="8" width="16" height="2" rx="1" fill="currentColor"/></svg>
+        </div>
+        <div class="sb-brand-text">
+          <span class="sb-name">FarmaControl</span>
+          <span class="sb-ver">v 1.0 · Sistema</span>
+        </div>
+      </div>
+      <button class="sb-collapse" id="btn-collapse">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="sb-search">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.2"/><path d="M10 10l2.5 2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <input type="text" placeholder="Buscar usuário…" id="sidebar-search" />
+    </div>
+
+    <nav class="sb-nav">
+      <p class="sb-group-label">Principal</p>
+      <a href="../dashboard/dashboard.html" class="sb-item">
+        <span class="sb-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.25"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.25"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.25"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.25"/></svg></span>
+        <span class="sb-label">Dashboard</span>
+      </a>
+      <a href="../estoque/estoque.html" class="sb-item">
+        <span class="sb-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1L14.5 4.5V11.5L8 15L1.5 11.5V4.5L8 1Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M1.5 4.5L8 8M8 8L14.5 4.5M8 8V15" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
+        <span class="sb-label">Estoque</span>
+      </a>
+
+      <p class="sb-group-label">Sistema</p>
+      <a href="usuarios.html" class="sb-item active">
+        <span class="sb-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3.5" stroke="currentColor" stroke-width="1.25"/><path d="M2 14.5c0-3 2.5-5.5 6-5.5s6 2.5 6 5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
+        <span class="sb-label">Usuários</span>
+        <span class="sb-badge warn" id="sb-badge-pendentes">0</span>
+      </a>
+      <a href="../configuracoes/configuracoes.html" class="sb-item">
+        <span class="sb-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.25"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>
+        <span class="sb-label">Configurações</span>
+      </a>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user-card">
+        <div class="sb-avatar">JF</div>
+        <div class="sb-user-info">
+          <span class="sb-user-name">João Ferreira</span>
+          <span class="sb-user-role">Administrador</span>
+        </div>
+        <button class="sb-logout" id="btn-logout" title="Sair">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M9 2h2.5A1.5 1.5 0 0113 3.5v7A1.5 1.5 0 0111.5 12H9M6 9.5L3.5 7 6 4.5M3.5 7H10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" id="btn-mobile-menu">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <div class="breadcrumb">
+          <span class="bc-root">FarmaControl</span>
+          <span class="bc-sep">/</span>
+          <span class="bc-cur">Usuários</span>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <div class="date-chip">
+          <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><rect x="1" y="2.5" width="11" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M4 1.5V3.5M9 1.5V3.5M1 6h11" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          <span id="date-label">—</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="tb-btn primary" onclick="document.getElementById('modal-new-user').classList.add('open')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Novo Usuário
+        </button>
+        <div class="tb-divider"></div>
+        <button class="icon-btn" title="Notificações">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 2a6 6 0 00-6 6v2l-1.5 3h15L16 10V8a6 6 0 00-6-6z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 16a1.5 1.5 0 003 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span class="notif-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <div class="page-body">
+
+      <!-- Page Main Content -->
+      <main class="page-main">
+
+        <!-- Page Header -->
+        <header class="page-header">
+          <div>
+            <h1 class="page-title">Gerenciamento de Usuários</h1>
+            <p class="page-subtitle" id="page-subtitle">Gerenciamento de acesso e permissões do sistema</p>
+          </div>
+          <div class="page-actions">
+            <div class="period-selector">
+              <button class="period-btn active" data-period="month">Este Mês</button>
+              <button class="period-btn" data-period="quarter">Trimestre</button>
+              <button class="period-btn" data-period="year">Ano</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- KPIs -->
+        <section class="kpi-grid">
+          <article class="kpi-card sage">
+            <div class="kpi-top">
+              <span class="kpi-label">Usuários Ativos</span>
+              <div class="kpi-icon sage">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 8a3 3 0 100-6 3 3 0 000 6zM2 14.5c0-2.5 2.5-4.5 6-4.5s6 2 6 4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" data-target="0">0</div>
+            <div class="kpi-meta">
+              <span class="kpi-sub">acessos simultâneos</span>
+              <span class="kpi-delta up">Estável</span>
+            </div>
+            <div class="kpi-spark">
+              <div class="spark-bar" style="--h:40%"></div><div class="spark-bar" style="--h:30%"></div>
+              <div class="spark-bar" style="--h:50%"></div><div class="spark-bar" style="--h:40%"></div>
+              <div class="spark-bar" style="--h:60%"></div><div class="spark-bar hi" style="--h:80%"></div>
+              <div class="spark-bar hi" style="--h:100%"></div>
+            </div>
+          </article>
+
+          <article class="kpi-card blue">
+            <div class="kpi-top">
+              <span class="kpi-label">Solicitações Pendentes</span>
+              <div class="kpi-icon blue">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 4v4l2.5 2.5M14.5 8a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" data-target="0">0</div>
+            <div class="kpi-meta">
+              <span class="kpi-sub">logins registrados</span>
+              <span class="kpi-delta up">↑ 3 vs ontem</span>
+            </div>
+            <div class="kpi-spark">
+              <div class="spark-bar" style="--h:50%"></div><div class="spark-bar" style="--h:65%"></div>
+              <div class="spark-bar" style="--h:55%"></div><div class="spark-bar" style="--h:80%"></div>
+              <div class="spark-bar" style="--h:70%"></div><div class="spark-bar hi" style="--h:90%"></div>
+              <div class="spark-bar hi" style="--h:100%"></div>
+            </div>
+          </article>
+
+          <article class="kpi-card amber">
+            <div class="kpi-top">
+              <span class="kpi-label">Perfis de Acesso</span>
+              <div class="kpi-icon amber">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 1L2 4v5c0 3.5 2.5 6 6 7 3.5-1 6-3.5 6-7V4L8 1Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" data-target="4">0</div>
+            <div class="kpi-meta">
+              <span class="kpi-sub">níveis de permissão</span>
+              <span class="kpi-delta up">Configurado</span>
+            </div>
+            <div class="kpi-spark">
+              <div class="spark-bar" style="--h:33%"></div><div class="spark-bar" style="--h:33%"></div>
+              <div class="spark-bar" style="--h:66%"></div><div class="spark-bar" style="--h:66%"></div>
+              <div class="spark-bar" style="--h:100%"></div><div class="spark-bar hi" style="--h:100%"></div>
+              <div class="spark-bar hi" style="--h:100%"></div>
+            </div>
+          </article>
+
+          <article class="kpi-card red">
+            <div class="kpi-top">
+              <span class="kpi-label">Tentativas Negadas</span>
+              <div class="kpi-icon red">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.25"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" data-target="2">0</div>
+            <div class="kpi-meta">
+              <span class="kpi-sub">últimas 24 horas</span>
+              <span class="kpi-delta down">↑ 2 hoje</span>
+            </div>
+            <div class="kpi-spark">
+              <div class="spark-bar" style="--h:20%"></div><div class="spark-bar" style="--h:10%"></div>
+              <div class="spark-bar" style="--h:30%"></div><div class="spark-bar" style="--h:10%"></div>
+              <div class="spark-bar" style="--h:20%"></div><div class="spark-bar hi" style="--h:60%"></div>
+              <div class="spark-bar hi" style="--h:100%"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Grade de Usuários -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-head-l">
+              <h2 class="card-title">Usuários Cadastrados</h2>
+              <span class="badge">0 usuários</span>
+            </div>
+            <div class="card-head-r">
+              <div class="search-field">
+                <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><circle cx="5.5" cy="5.5" r="4" stroke="currentColor" stroke-width="1.1"/><path d="M9 9l2.5 2.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+                <input type="text" id="table-search" placeholder="Buscar usuário…" />
+              </div>
+              <div class="ftabs">
+                <button class="ftab active" data-type="all">Todos</button>
+                <button class="ftab" data-type="saida">Ativos</button>
+                <button class="ftab" data-type="entrada">Inativos</button>
+                <button class="ftab" data-type="pendentes">Pendentes</button>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 16px;">
+            <div class="user-grid">
+              <!-- Renderizado via JS -->
+              <div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--ink-35);">
+                Carregando usuários...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela de Permissões por Perfil -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-head-l">
+              <h2 class="card-title">Permissões por Perfil</h2>
+              <span class="badge">4 perfis</span>
+            </div>
+            <button class="card-link" onclick="document.getElementById('modal-edit-profiles').classList.add('open')">Editar perfis →</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Módulo</th>
+                  <th class="c">Administrador</th>
+                  <th class="c">Farmacêutico</th>
+                  <th class="c">Atendente</th>
+                  <th class="c">Visualizador</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div class="prod-cell"><span class="dot g"></span><span class="prod-name">Dashboard</span></div></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                </tr>
+                <tr>
+                  <td><div class="prod-cell"><span class="dot g"></span><span class="prod-name">Estoque</span></div></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                </tr>
+                <tr>
+                  <td><div class="prod-cell"><span class="dot g"></span><span class="prod-name">Vencimentos</span></div></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><span style="color: var(--ink-12)">✕</span></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                </tr>
+                <tr>
+                  <td><div class="prod-cell"><span class="dot g"></span><span class="prod-name">Relatórios</span></div></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><span style="color: var(--ink-12)">✕</span></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                </tr>
+                <tr>
+                  <td><div class="prod-cell"><span class="dot g"></span><span class="prod-name">Compras</span></div></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><span style="color: var(--ink-12)">✕</span></td>
+                </tr>
+                <tr>
+                  <td><div class="prod-cell"><span class="dot g"></span><span class="prod-name">Usuários</span></div></td>
+                  <td class="c"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+                  <td class="c"><span style="color: var(--ink-12)">✕</span></td>
+                  <td class="c"><span style="color: var(--ink-12)">✕</span></td>
+                  <td class="c"><span style="color: var(--ink-12)">✕</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- Right Panel: Atividade Recente -->
+      <aside class="page-panel">
+        <div style="padding: 18px; border-bottom: 1px solid var(--ink-06);">
+          <h3 style="font-size: 13px; font-weight: 600;">Logs de Atividade</h3>
+          <p style="font-size: 11px; color: var(--ink-35); margin-top: 2px;">Últimas ações no sistema</p>
+        </div>
+        <div class="log-list">
+          <!-- Renderizado via JS -->
+          <div style="padding: 20px; text-align: center; font-size: 11px; color: var(--ink-35);">Carregando logs...</div>
+        </div>
+        <div style="padding: 14px; margin-top: auto; border-top: 1px solid var(--ink-06);">
+          <button class="ghost-btn" style="width: 100%; justify-content: center;">Ver Log Completo</button>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Novo Usuário ══ -->
+<div class="modal-overlay" id="modal-new-user">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Cadastrar Novo Usuário</span>
+      <button class="modal-close" onclick="document.getElementById('modal-new-user').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nome Completo</label>
+        <input type="text" class="form-input" placeholder="Ex: Maria Silva" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input type="email" class="form-input" placeholder="email@farmacia.com" />
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Perfil</label>
+          <select class="form-select">
+            <option>Farmacêutico</option>
+            <option>Atendente</option>
+            <option>Visualizador</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Senha Provisória</label>
+          <input type="password" class="form-input" placeholder="••••••••" />
+        </div>
+      </div>
+      <p class="form-hint">O usuário receberá um e-mail para confirmar o cadastro.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="document.getElementById('modal-new-user').classList.remove('open')">Cancelar</button>
+      <button class="btn-save">Criar Usuário</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Editar Usuário ══ -->
+<div class="modal-overlay" id="modal-edit-user">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Editar Usuário</span>
+      <button class="modal-close" onclick="document.getElementById('modal-edit-user').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nome Completo</label>
+        <input type="text" class="form-input" placeholder="Nome completo" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input type="email" class="form-input" placeholder="email@farmacia.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Perfil de Acesso</label>
+        <select class="form-select">
+          <option value="Administrador">Administrador</option>
+          <option value="Farmacêutico">Farmacêutico</option>
+          <option value="Atendente">Atendente</option>
+          <option value="Visualizador">Visualizador</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nova Senha (deixe em branco para não alterar)</label>
+        <div style="display: flex; gap: 8px; align-items: flex-end;">
+          <div style="flex: 1;">
+            <input type="password" class="form-input" id="user-password" placeholder="••••••••" />
+          </div>
+          <button type="button" class="ghost-btn sm" id="toggle-password" style="padding: 8px 12px; height: 36px;" onclick="togglePasswordVisibility()">Mostrar</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="document.getElementById('modal-edit-user').classList.remove('open')">Cancelar</button>
+      <button class="btn-save">Salvar Alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Editar Perfis ══ -->
+<div class="modal-overlay" id="modal-edit-profiles">
+  <div class="modal" style="max-width: 700px;">
+    <div class="modal-head">
+      <span class="modal-title">Editar Perfis de Acesso</span>
+      <button class="modal-close" onclick="document.getElementById('modal-edit-profiles').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Abas de Perfis -->
+      <div style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--ink-12); padding-bottom: 0;">
+        <button class="profile-tab active" data-profile="admin" style="padding: 10px 14px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--sage); border-bottom: 2px solid var(--sage); transition: all 0.15s;" onclick="switchProfileTab(this)">Administrador</button>
+        <button class="profile-tab" data-profile="farmaceutico" style="padding: 10px 14px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-35); border-bottom: 2px solid transparent; transition: all 0.15s;" onclick="switchProfileTab(this)">Farmacêutico</button>
+        <button class="profile-tab" data-profile="atendente" style="padding: 10px 14px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-35); border-bottom: 2px solid transparent; transition: all 0.15s;" onclick="switchProfileTab(this)">Atendente</button>
+        <button class="profile-tab" data-profile="visualizador" style="padding: 10px 14px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-35); border-bottom: 2px solid transparent; transition: all 0.15s;" onclick="switchProfileTab(this)">Visualizador</button>
+      </div>
+
+      <!-- Conteúdo das Abas -->
+      <div class="profile-content" id="profile-admin" style="display: block;">
+        <div style="margin-bottom: 12px;">
+          <p style="font-size: 12px; color: var(--ink-60); font-weight: 500; margin-bottom: 8px;">Permissões do Perfil: <strong>Administrador</strong></p>
+          <p style="font-size: 11px; color: var(--ink-35); margin-bottom: 12px;">Acesso total a todos os módulos do sistema</p>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Dashboard</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Estoque</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Vencimentos</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Relatórios</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Compras</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Usuários</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Configurações</label>
+          <label class="profile-perm active"><input type="checkbox" checked disabled /><span class="perm-check"></span>Previsão IA</label>
+        </div>
+      </div>
+
+      <div class="profile-content" id="profile-farmaceutico" style="display: none;">
+        <div style="margin-bottom: 12px;">
+          <p style="font-size: 12px; color: var(--ink-60); font-weight: 500; margin-bottom: 8px;">Permissões do Perfil: <strong>Farmacêutico</strong></p>
+          <p style="font-size: 11px; color: var(--ink-35); margin-bottom: 12px;">Acesso a estoque, vencimentos, relatórios e compras</p>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <label class="profile-perm active"><input type="checkbox" checked /><span class="perm-check"></span>Dashboard</label>
+          <label class="profile-perm active"><input type="checkbox" checked /><span class="perm-check"></span>Estoque</label>
+          <label class="profile-perm active"><input type="checkbox" checked /><span class="perm-check"></span>Vencimentos</label>
+          <label class="profile-perm active"><input type="checkbox" checked /><span class="perm-check"></span>Relatórios</label>
+          <label class="profile-perm active"><input type="checkbox" checked /><span class="perm-check"></span>Compras</label>
+          <label class="profile-perm"><input type="checkbox" /><span class="perm-check"></span>Usuários</label>
+          <label class="profile-perm"><input type="checkbox" /><span class="perm-check"></span>Configurações</label>
+          <label class="profile-perm active"><input type="checkbox" checked /><span class="perm-check"></span>Previsão IA</label>
+        </div>
+      </div>
+      <!-- ... outros perfis seguem a mesma lógica ... -->
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="document.getElementById('modal-edit-profiles').classList.remove('open')">Cancelar</button>
+      <button class="btn-save">Salvar Alterações</button>
+    </div>
+  </div>
+</div>
+
+	<script src="../../../utils/demo.js"></script>
+	<script src="../../../utils/global-settings.js"></script>
+	<script src="usuarios.js"></script>
+</body>
+</html>
